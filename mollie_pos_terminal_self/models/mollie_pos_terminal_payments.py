@@ -13,7 +13,7 @@ class MolliePosTerminal(models.Model):
         mollie_payment = self.sudo().search([('name', '=', webhook_data.get('id'))], limit=1)
         if mollie_payment:
             payment_status = mollie_payment.terminal_id._api_get_mollie_payment_status(webhook_data.get('id'))
-            if payment_status and payment_status.get('status'):
+            if payment_status and payment_status.get('resource') == 'payment':
                 mollie_payment.write({
                     'mollie_latest_response': payment_status,
                     'status': payment_status.get('status')

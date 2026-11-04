@@ -1,4 +1,8 @@
+import logging
+
 from odoo import fields, models, api
+
+_logger = logging.getLogger(__name__)
 
 
 class MolliePosTerminal(models.Model):
@@ -18,6 +22,8 @@ class MolliePosTerminal(models.Model):
         ('expired', 'Expired'),
         ('canceled', 'Canceled'),
         ('pending', 'Pending'),
+        ('queued', 'Queued'),
+        ('processing', 'Processing'),
     ], default='open')
     parent_payment_id = fields.Many2one("mollie.pos.terminal.payments", string='Origin payment')
     refund_payment_ids = fields.One2many("mollie.pos.terminal.payments", 'parent_payment_id', string='Refunds')
@@ -72,7 +78,8 @@ class MolliePosTerminal(models.Model):
         mollie_payment = self.sudo().search([('name', '=', webhook_data.get('id'))], limit=1)
         if mollie_payment:
             payment_status = mollie_payment.terminal_id._api_get_mollie_payment_status(webhook_data.get('id'))
-            if payment_status and payment_status.get('status'):
+            # On an API error Mollie returns an error object whose 'status' is the HTTP code.
+            if payment_status and payment_status.get('resource') == 'payment':
                 mollie_payment.write({
                     'mollie_latest_response': payment_status,
                     'status': payment_status.get('status')
@@ -87,3 +94,6 @@ class MolliePosTerminal(models.Model):
                         'mollie_latest_response': refund_data,
                         'status': refund_data.get('status')
                     })
+            else:
+                _logger.warning("Mollie returned no payment for %s, status '%s' kept: %s",
+                                mollie_payment.name, mollie_payment.status, payment_status)
