@@ -1,0 +1,44 @@
+# Fails when mollie/mollie-odoo has commits that our branch lacks. GitHub mails a failed
+# scheduled run to whoever last changed the cron line. Merge upstream, then bump the
+# submodule in the projects that use this fork (garrincha, kaarsen-bouckaert).
+name: Upstream watch
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ["19.0"]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: ${{ matrix.branch }}
+      UPSTREAM: mollie/mollie-odoo
+    steps:
+      - name: Compare with upstream
+        run: |
+          ours="${GITHUB_REPOSITORY_OWNER}:mollie-odoo:${BRANCH}"
+          new=$(gh api "repos/${UPSTREAM}/compare/${ours}...${BRANCH}" \
+            --jq '.commits[] | "- \(.sha[0:8]) \(.commit.author.date[0:10]) \(.commit.message | split("\n")[0])"')
+          delta=$(gh api "repos/${UPSTREAM}/compare/${BRANCH}...${ours}" \
+            --jq '.commits[] | select(.parents | length == 1) | "- \(.sha[0:8]) \(.commit.message | split("\n")[0])"')
+          {
+            echo "## ${BRANCH}"
+            echo "### Upstream commits not merged here"
+            echo "${new:-none}"
+            echo "### Our own commits (not upstream)"
+            echo "${delta:-none}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$new" ]; then
+            echo "::error::${UPSTREAM} ${BRANCH} has commits that ${ours} lacks"
+            echo "$new"
+            exit 1
+          fi
