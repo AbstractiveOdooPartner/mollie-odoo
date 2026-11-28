@@ -36,12 +36,17 @@ patch(PaymentScreen.prototype, {
     async sendMollieStatusCheck(line) {
         const payment_terminal = line.payment_method_id.payment_terminal;
         line.setPaymentStatus("waiting");
-        await payment_terminal.send_mollie_status_check(
-            this.currentOrder,
-            line.cid
-        );
-        if (line.payment_status == 'waiting') {
-            line.setPaymentStatus("waitingCard");
+        try {
+            await payment_terminal.send_mollie_status_check(
+                this.currentOrder,
+                line.cid
+            );
+        } finally {
+            // A failed check must not leave the line on 'waiting': that state offers
+            // Force Done, which marks the line paid without a Mollie payment.
+            if (line.payment_status == 'waiting') {
+                line.setPaymentStatus("waitingCard");
+            }
         }
     },
 
