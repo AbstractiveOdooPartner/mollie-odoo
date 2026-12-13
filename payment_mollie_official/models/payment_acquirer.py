@@ -36,7 +36,7 @@ class PaymentProviderMollie(models.Model):
     def _log_logging(self, env, message, function_name, path, provider_id):
         if self.mollie_debug_logging:
             self.env.flush_all()
-            db_name = self._cr.dbname
+            db_name = self.env.cr.dbname
             try:
                 with Registry(db_name).cursor() as cr:
                     env = api.Environment(cr, SUPERUSER_ID, {})
