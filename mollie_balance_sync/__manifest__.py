@@ -2,7 +2,7 @@
 
 {
     'name': 'Mollie Balance Sync',
-    'version': '19.0.0.4',
+    'version': '19.0.0.5',
     'description': '',
     'summary': 'This module sync balances from mollie',
     'author': 'Mollie',

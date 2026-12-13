@@ -7,7 +7,7 @@ import requests
 from datetime import datetime
 from werkzeug import urls
 
-from odoo import _, fields, models, tools
+from odoo import _, api, fields, models, tools
 from odoo.exceptions import UserError
 
 
@@ -28,7 +28,11 @@ class AccountJournal(models.Model):
     mollie_initialize = fields.Boolean('Mollie Initialize', copy=False)
     mollie_queue_statement_count = fields.Integer(compute='_compute_mollie_queue_statement_count', string='Mollie Queue Statement Count')
 
+    @api.depends_context("uid")
     def _compute_mollie_queue_statement_count(self):
+        if not self.env['mollie.transaction.queue'].has_access('read'):
+            self.mollie_queue_statement_count = 0
+            return
         res = {
             journal.id: count
             for journal, count in self.env['mollie.transaction.queue']._read_group(
