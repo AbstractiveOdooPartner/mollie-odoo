@@ -56,5 +56,5 @@ class MollieTerminalPaymentMixin(models.AbstractModel):
 
     def _get_mollie_terminal_payment_context(self):
         return {
-            **self._context
+            **self.env.context
         }
